@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gerador de Laudos YDUQS — Completo</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      /* Cores YDUQS / App */
+      --yduqs-green: #00B140;
+      --yduqs-green-hover: #008f33;
+      --bg-dark: #0f172a;
+      --card-bg: #1e293b;
+      --border: #334155;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      
+      /* Status Colors */
+      --success: #10b981;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --info: #60a5fa;
+      --tile-bg: rgba(2,6,23,0.22);
+    }
+
+    /* ===== ESTILOS GERAIS (DARK MODE) ===== */
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      font-family: 'Inter', sans-serif;
+      padding-bottom: 90px;
+    }
+
+    .text-yduqs { color: var(--yduqs-green) !important; }
+    .bg-yduqs { background-color: var(--yduqs-green) !important; color: #fff !important; }
+    .muted { color: var(--text-muted); }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
+
+    .app-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: 0 6px 14px rgba(0,0,0,0.18);
+      margin-bottom: 1.5rem;
+      padding: 1.5rem;
+    }
+
+    .header-bar {
+      background: rgba(30, 41, 59, 0.95);
+      backdrop-filter: blur(10px);
+      border-bottom: 2px solid var(--yduqs-green);
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      padding: 1rem 0;
+      margin-bottom: 2rem;
+    }
+
+    .logo-text { font-weight: 800; font-size: 1.3rem; color: #fff; letter-spacing: -0.5px; }
+    
+    /* Form Elements Override */
+    .form-control, .form-select {
+      background-color: #0f172a !important;
+      border-color: #475569 !important;
+      color: #fff !important;
+    }
+    .form-control:focus, .form-select:focus {
+      border-color: var(--yduqs-green) !important;
+      box-shadow: 0 0 0 0.25rem rgba(0, 177, 64, 0.25) !important;
+    }
+
+    /* Tiles & Buttons */
+    .tile {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--tile-bg);
+      padding: 12px;
+      height: 100%;
+    }
+    
+    .pill {
+      display:inline-block; padding: .25rem .6rem; border-radius: 999px;
+      border: 1px solid var(--border); background: rgba(255,255,255,0.03);
+      color: var(--text-muted); font-size: .78rem;
+    }
+
+    .btn-status { font-weight: 800; border-radius: 8px; padding: 0.5rem 0.5rem; font-size: 0.85rem; }
+    .btn-status.active { transform: scale(0.98); box-shadow: inset 0 2px 4px rgba(0,0,0,0.3); }
+    
+    .btn-outline-success.active { background-color: var(--success); border-color: var(--success); color: #fff; }
+    .btn-outline-danger.active { background-color: var(--danger); border-color: var(--danger); color: #fff; }
+    .btn-outline-secondary.active { background-color: #64748b; border-color: #64748b; color: #fff; }
+    .btn-outline-warning.active { background-color: var(--warning); border-color: var(--warning); color: #000; }
+
+    /* Custom Radio Brand */
+    .btn-check-custom { position: relative; width: 100%; }
+    .btn-check-custom input { display: none; }
+    .btn-check-custom label {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 1rem; background: rgba(255,255,255,0.03); border: 2px solid var(--border);
+      border-radius: 12px; cursor: pointer; color: var(--text-muted); font-weight: 800; transition: all 0.2s;
+    }
+    .btn-check-custom input:checked + label {
+      border-color: var(--yduqs-green); background: rgba(0,177,64,0.15); color: #fff;
+    }
+
+    .danger-outline { outline: 2px solid var(--danger); }
+    .warn-outline { outline: 2px solid var(--warning); }
+
+    /* ===== VISUALIZAÇÃO PDF (TEMPLATE A4) ===== */
+    .preview-container {
+      background: #fff;
+      color: #000;
+      padding: 20px;
+      border-radius: 4px;
+      margin-top: 1rem;
+      display: none; /* Hidden by default */
+    }
+
+    .pdf-page {
+      width: 21cm;
+      min-height: 29.7cm;
+      background: white;
+      color: #000;
+      font-family: 'Arial', sans-serif;
+      font-size: 10px;
+      line-height: 1.3;
+      padding: 10mm;
+      margin: 0 auto;
+      box-shadow: 0 0 10px rgba(0,0,0,0.5);
+      position: relative;
+    }
+
+    .pdf-header {
+      display: flex; justify-content: space-between; align-items: center;
+      border-bottom: 3px solid var(--yduqs-green); padding-bottom: 10px; margin-bottom: 15px;
+    }
+    .pdf-logo {
+      background: var(--yduqs-green); color: white; width: 50px; height: 50px;
+      border-radius: 8px; display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 24px;
+    }
+    .pdf-title h1 { font-size: 16px; font-weight: 800; margin: 0; text-transform: uppercase; color: var(--yduqs-green); }
+    
+    .pdf-section-title {
+      background: #f0f0f0; color: #000; font-weight: 800; padding: 4px 8px;
+      font-size: 11px; margin-top: 10px; margin-bottom: 5px; border-left: 4px solid var(--yduqs-green);
+    }
+
+    .pdf-table { width: 100%; border-collapse: collapse; margin-bottom: 5px; }
+    .pdf-table th, .pdf-table td { border: 1px solid #ccc; padding: 4px 6px; text-align: left; }
+    .pdf-table th { background: #fafafa; font-weight: 700; width: 25%; }
+
+    .pdf-status-box {
+      padding: 8px; margin-bottom: 10px; border: 1px solid #ccc; font-weight: 700; text-align: center; font-size: 12px;
+    }
+    .pdf-status-box.approved { background: #d4edda; color: #155724; border-color: #c3e6cb; }
+    .pdf-status-box.rejected { background: #f8d7da; color: #721c24; border-color: #f5c6cb; }
+    .pdf-status-box.warning { background: #fff3cd; color: #856404; border-color: #ffeeba; }
+
+    .check-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; font-size: 9px; }
+    .check-item { border: 1px solid #ddd; padding: 3px 5px; display: flex; justify-content: space-between; }
+    .check-item.fail { background: #ffebee; border-color: #ffcdd2; font-weight: 700; }
+    .check-item.na { color: #999; background: #f9f9f9; }
+
+    /* ===== EMAIL PREVIEW (OUTLOOK) ===== */
+    .email-preview-box {
+      background: #fff; color: #333; padding: 20px; border-radius: 8px;
+      font-family: Arial, sans-serif; font-size: 13px; line-height: 1.5;
+    }
+    .email-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .email-table th { background: #f2f2f2; text-align: left; padding: 6px; border: 1px solid #ddd; }
+    .email-table td { padding: 6px; border: 1px solid #ddd; }
+    .email-status { 
+      padding: 10px; text-align: center; font-weight: bold; margin: 10px 0; border-radius: 4px;
+    }
+
+    /* ===== PRINT MEDIA ===== */
+    @media print {
+      body * { visibility: hidden; }
+      #pdfPreview, #pdfPreview * { visibility: visible; }
+      #pdfPreview { position: absolute; left: 0; top: 0; width: 100%; margin: 0; padding: 0; background: none; }
+      .pdf-page { box-shadow: none; margin: 0; width: 100%; height: auto; page-break-after: always; }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+<header class="header-bar no-print">
+  <div class="container">
+    <div class="d-flex justify-content-between align-items-center">
+      <div class="d-flex align-items-center gap-3">
+        <svg width="40" height="40" viewBox="0 0 100 100" fill="none">
+          <rect width="100" height="100" rx="16" fill="var(--yduqs-green)"/>
+          <path d="M 30 50 L 45 65 L 70 35" stroke="white" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        </svg>
+        <div>
+          <div class="logo-text">YDUQS EUC</div>
+          <small class="muted" style="font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.5px;">Laudo Técnico • Auditoria • Telefonia</small>
+        </div>
+      </div>
+      <div class="text-end">
+        <button onclick="window.scrollTo(0, document.body.scrollHeight)" class="btn btn-outline-light btn-sm">Ir para o Resultado</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="container no-print">
+  
+  <div class="alert alert-dark d-flex justify-content-between align-items-center border-secondary mb-4">
+    <div class="small">Data atual: <strong id="dateDisplay"></strong></div>
+    <button type="button" class="btn btn-sm btn-outline-light" onclick="resetForm()">Limpar Tudo</button>
+  </div>
+
+  <form id="techForm">
+    
+    <div class="row mb-4 g-2">
+      <div class="col-6">
+        <div class="btn-check-custom">
+          <input type="radio" name="brand" id="brandSamsung" value="SAMSUNG" checked>
+          <label for="brandSamsung">
+            <span class="h5 mb-0">SAMSUNG</span><small class="muted">Android</small>
+          </label>
+        </div>
+      </div>
+      <div class="col-6">
+        <div class="btn-check-custom">
+          <input type="radio" name="brand" id="brandApple" value="APPLE">
+          <label for="brandApple">
+            <span class="h5 mb-0">APPLE</span><small class="muted">iOS</small>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <div class="app-card">
+      <h5 class="text-yduqs fw-bold mb-3 text-uppercase small">Dados do Chamado / Usuário</h5>
+      <div class="row g-3">
+        <div class="col-md-3">
+          <label class="form-label small muted">Ticket / Chamado</label>
+          <input id="ticket" class="form-control" placeholder="INC..." />
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small muted">Unidade</label>
+          <input id="unit" class="form-control" placeholder="Ex: Barra" />
+        </div>
+        <div class="col-md-6">
+          <label class="form-label small muted">Usuário (Devolução)</label>
+          <input id="userName" class="form-control" placeholder="Nome Completo" />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label small muted">Motivo</label>
+          <select id="returnReason" class="form-select">
+            <option value="">Selecione...</option>
+            <option>Troca por defeito</option>
+            <option>Upgrade</option>
+            <option>Desligamento</option>
+            <option>Estoque/Ocioso</option>
+          </select>
+        </div>
+        <div class="col-md-8">
+          <label class="form-label small muted">Histórico / Relato</label>
+          <input id="history" class="form-control" placeholder="Relato do usuário..." />
+        </div>
+      </div>
+    </div>
+
+    <div class="app-card">
+      <h5 class="text-yduqs fw-bold mb-3 text-uppercase small">Identificação do Ativo</h5>
+      <div class="row g-3">
+        <div class="col-md-3">
+          <label class="form-label small muted">Patrimônio</label>
+          <input id="assetId" class="form-control" placeholder="Ex: 102030" oninput="this.value=this.value.replace(/\D/g,'')" />
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small muted">Modelo</label>
+          <select id="modelSelect" class="form-select">
+            <option value="">Selecione...</option>
+            <optgroup label="Samsung">
+                <option>Galaxy A03/A04/A05</option><option>Galaxy A13/A14/A15</option>
+                <option>Galaxy A32/A33/A34/A35</option><option>Galaxy A52/A53/A54/A55</option>
+                <option>Galaxy S20 FE</option><option>Galaxy S21/FE</option>
+                <option>Galaxy S22</option><option>Galaxy S23/S24</option>
+            </optgroup>
+            <optgroup label="Apple">
+                <option>iPhone SE</option><option>iPhone XR/11</option>
+                <option>iPhone 12</option><option>iPhone 13</option>
+                <option>iPhone 14</option><option>iPhone 15</option>
+            </optgroup>
+          </select>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small muted">IMEI (15 dígitos)</label>
+          <input id="imei" class="form-control mono" maxlength="15" placeholder="35..." oninput="checkIMEI(this)" />
+          <small id="imeiFb" style="font-size:10px"></small>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small muted">Técnico Resp.</label>
+            <input id="techName" class="form-control" value="Paulo Ricardo" />
+        </div>
+      </div>
+    </div>
+
+    <div class="app-card">
+      <h5 class="text-yduqs fw-bold mb-3 text-uppercase small">Condição Física (Grade)</h5>
+      <div class="row g-2 mb-3">
+        <div class="col-3">
+            <input type="radio" class="btn-check" name="grade" id="grA" value="Grade A">
+            <label class="btn btn-outline-light w-100" for="grA"><span class="text-success fw-bold">A</span> <small>Top</small></label>
+        </div>
+        <div class="col-3">
+            <input type="radio" class="btn-check" name="grade" id="grB" value="Grade B" checked>
+            <label class="btn btn-outline-light w-100" for="grB"><span class="text-warning fw-bold">B</span> <small>Bom</small></label>
+        </div>
+        <div class="col-3">
+            <input type="radio" class="btn-check" name="grade" id="grC" value="Grade C">
+            <label class="btn btn-outline-light w-100" for="grC"><span style="color:orange;font-weight:bold">C</span> <small>Riscos</small></label>
+        </div>
+        <div class="col-3">
+            <input type="radio" class="btn-check" name="grade" id="grD" value="Grade D">
+            <label class="btn btn-outline-light w-100" for="grD"><span class="text-danger fw-bold">D</span> <small>Sucata</small></label>
+        </div>
+      </div>
+      <textarea id="cosmNotes" class="form-control" rows="2" placeholder="Observações estéticas (ex: tela riscada, tampa amassada)..."></textarea>
+    </div>
+
+    <div class="app-card">
+      <h5 class="text-yduqs fw-bold mb-3 text-uppercase small">Checklist Funcional</h5>
+      <div class="row g-3" id="checklistContainer"></div>
+      <div class="mt-3">
+        <label class="form-label small muted">Obs. Funcionais</label>
+        <textarea id="funcNotes" class="form-control" rows="1"></textarea>
+      </div>
+    </div>
+
+    <div class="app-card">
+        <h5 class="text-yduqs fw-bold mb-3 text-uppercase small">Segurança & Bloqueios (Crítico)</h5>
+        <div class="row g-3">
+            <div class="col-md-4">
+                <div class="tile">
+                    <label class="small mb-2 d-block">Senha de Tela Removida?</label>
+                    <div class="btn-group w-100"><button type="button" class="btn btn-outline-success btn-status" onclick="setP(this,'passcode','Sim')">SIM</button><button type="button" class="btn btn-outline-danger btn-status" onclick="setP(this,'passcode','Não')">NÃO</button></div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="tile">
+                    <label class="small mb-2 d-block">MDM / Corp Removido?</label>
+                    <div class="btn-group w-100"><button type="button" class="btn btn-outline-success btn-status" onclick="setP(this,'mdm','Sim')">SIM</button><button type="button" class="btn btn-outline-danger btn-status" onclick="setP(this,'mdm','Não')">NÃO</button></div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="tile">
+                    <label class="small mb-2 d-block">Blacklist / Impedimento?</label>
+                    <div class="btn-group w-100"><button type="button" class="btn btn-outline-success btn-status" onclick="setP(this,'blacklist','Não')">NÃO</button><button type="button" class="btn btn-outline-danger btn-status" onclick="setP(this,'blacklist','Sim')">SIM</button></div>
+                </div>
+            </div>
+
+            <div class="col-12 apple-only d-none">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <div class="tile danger-outline">
+                            <label class="small mb-2 d-block fw-bold text-white">iCloud / Find My (FMI)</label>
+                            <div class="btn-group w-100"><button type="button" class="btn btn-outline-success btn-status" onclick="setP(this,'icloud','OFF')">OFF (Livre)</button><button type="button" class="btn btn-outline-danger btn-status" onclick="setP(this,'icloud','ON')">ON (Bloq)</button></div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="tile">
+                            <label class="small mb-2 d-block">Saúde da Bateria (%)</label>
+                            <input type="number" id="batHealth" class="form-control" placeholder="Ex: 88">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 samsung-only">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <div class="tile danger-outline">
+                            <label class="small mb-2 d-block fw-bold text-white">Conta Google / FRP</label>
+                            <div class="btn-group w-100"><button type="button" class="btn btn-outline-success btn-status" onclick="setP(this,'frp','OFF')">OFF (Livre)</button><button type="button" class="btn btn-outline-danger btn-status" onclick="setP(this,'frp','ON')">ON (Bloq)</button></div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="tile">
+                            <label class="small mb-2 d-block">Knox (Download Mode)</label>
+                            <div class="btn-group w-100"><button type="button" class="btn btn-outline-success btn-status" onclick="setP(this,'knox','0x0')">0x0</button><button type="button" class="btn btn-outline-danger btn-status" onclick="setP(this,'knox','0x1')">0x1</button></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-12">
+                <textarea id="secNotes" class="form-control" rows="1" placeholder="Obs de segurança..."></textarea>
+            </div>
+        </div>
+    </div>
+
+    <div class="app-card">
+        <h5 class="text-yduqs fw-bold mb-3 text-uppercase small">Conclusão Técnica</h5>
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label class="form-label small muted">Recomendação</label>
+                <select id="recommendation" class="form-select">
+                    <option>Apto para Reuso</option>
+                    <option>Apto com Ressalvas (Grade C/Bateria)</option>
+                    <option>Enviar para Assistência (Reparo)</option>
+                    <option>Descarte / Sucata</option>
+                    <option>Bloqueado (Aguardando Usuário)</option>
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label small muted">Acessórios Entregues</label>
+                <input id="accessories" class="form-control" placeholder="Ex: Apenas aparelho e cabo" />
+            </div>
+            <div class="col-12">
+                <label class="form-label small muted">Parecer Final do Técnico</label>
+                <textarea id="finalNotes" class="form-control" rows="2"></textarea>
+            </div>
+        </div>
+    </div>
+
+    <div class="d-grid gap-2 d-md-flex justify-content-md-end mb-5">
+        <button type="button" class="btn btn-success btn-lg fw-bold flex-grow-1" style="background-color: var(--yduqs-green); border:none;" onclick="generateOutputs()">
+            GERAR LAUDO COMPLETO
+        </button>
+    </div>
+
+  </form>
+
+  <div id="resultArea" class="d-none">
+      
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h4 class="text-yduqs fw-bold mb-0">📄 Visualização PDF (Impressão)</h4>
+        <button onclick="window.print()" class="btn btn-outline-light btn-sm">🖨️ Imprimir PDF</button>
+      </div>
+      <div id="pdfPreviewWrapper" class="preview-container d-block" style="overflow-x: auto;">
+          <div id="pdfContent" class="pdf-page"></div>
+      </div>
+
+      <div class="d-flex justify-content-between align-items-center mt-5 mb-2">
+        <h4 class="text-yduqs fw-bold mb-0">📧 Email Corporativo (Outlook)</h4>
+        <button onclick="copyEmailToClipboard()" class="btn btn-success btn-sm fw-bold">📋 Copiar para Outlook</button>
+      </div>
+      <div class="preview-container d-block mb-5">
+          <div id="emailContent" class="email-preview-box"></div>
+      </div>
+
+  </div>
+
+</div>
+
+<script>
+  // === CONFIGURAÇÃO E DADOS ===
+  let picks = {};
+  
+  const checklistItems = [
+    {id:'screen', label:'Tela / Touch / Display'},
+    {id:'audio', label:'Áudio (Mic/Falante)'},
+    {id:'cameras', label:'Câmeras (Front/Tras)'},
+    {id:'conn', label:'Conectividade (Wifi/BT/Dados)'},
+    {id:'buttons', label:'Botões Físicos'},
+    {id:'charge', label:'Conector de Carga'},
+    {id:'sensors', label:'Sensores (Prox/Giro)'},
+    {id:'biometric', label:'Biometria / FaceID'}
+  ];
+
+  // === INICIALIZAÇÃO ===
+  document.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('dateDisplay').innerText = new Date().toLocaleDateString('pt-BR');
+    
+    // Render Checklist
+    const container = document.getElementById('checklistContainer');
+    checklistItems.forEach(item => {
+        container.innerHTML += `
+        <div class="col-12 col-md-6 col-lg-3">
+            <div class="tile p-2">
+                <label class="small mb-1 d-block text-white">${item.label}</label>
+                <div class="btn-group w-100 btn-group-sm">
+                    <button type="button" class="btn btn-outline-success btn-status" onclick="setP(this,'${item.id}','OK')">OK</button>
+                    <button type="button" class="btn btn-outline-danger btn-status" onclick="setP(this,'${item.id}','FALHA')">FALHA</button>
+                    <button type="button" class="btn btn-outline-secondary btn-status" onclick="setP(this,'${item.id}','N/A')">N/A</button>
+                </div>
+            </div>
+        </div>`;
+    });
+
+    // Brand Toggle
+    document.querySelectorAll('input[name="brand"]').forEach(r => {
+        r.addEventListener('change', (e) => {
+            const brand = e.target.value;
+            if(brand === 'APPLE') {
+                document.querySelector('.apple-only').classList.remove('d-none');
+                document.querySelector('.samsung-only').classList.add('d-none');
+            } else {
+                document.querySelector('.apple-only').classList.add('d-none');
+                document.querySelector('.samsung-only').classList.remove('d-none');
+            }
+        });
+    });
+  });
+
+  // === LÓGICA DO FORM ===
+  function setP(btn, id, val) {
+    picks[id] = val;
+    Array.from(btn.parentNode.children).forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+
+  function checkIMEI(el) {
+    el.value = el.value.replace(/\D/g,'');
+    const fb = document.getElementById('imeiFb');
+    if(el.value.length === 15) { fb.innerText = 'OK (15 dígitos)'; fb.style.color = 'var(--success)'; }
+    else { fb.innerText = 'Inválido'; fb.style.color = 'var(--text-muted)'; }
+  }
+
+  function resetForm() {
+    document.getElementById('techForm').reset();
+    picks = {};
+    document.querySelectorAll('.active').forEach(b => b.classList.remove('active'));
+    document.getElementById('resultArea').classList.add('d-none');
+  }
+
+  // === GERAÇÃO DE DADOS ===
+  function gatherData() {
+    const brand = document.querySelector('input[name="brand"]:checked').value;
+    const grade = document.querySelector('input[name="grade"]:checked')?.value || 'N/A';
+    
+    // Status Logic calculation
+    let critical = [];
+    let fails = [];
+    
+    // Check Security
+    if(picks['passcode'] === 'Não') critical.push('Senha de Tela');
+    if(picks['mdm'] === 'Não') critical.push('MDM Ativo');
+    if(picks['blacklist'] === 'Sim') critical.push('Blacklist');
+    
+    if(brand === 'APPLE') {
+        if(picks['icloud'] === 'ON') critical.push('iCloud Bloqueado');
+        const bat = parseInt(document.getElementById('batHealth').value || 100);
+        if(bat < 80) fails.push(`Bateria Crítica (${bat}%)`);
+    } else {
+        if(picks['frp'] === 'ON') critical.push('Conta Google (FRP)');
+        if(picks['knox'] === '0x1') critical.push('Knox Violado');
+    }
+
+    // Check Functional
+    checklistItems.forEach(i => {
+        if(picks[i.id] === 'FALHA') fails.push(i.label);
+    });
+
+    // Determine Final Status
+    let status = 'APROVADO';
+    let statusClass = 'approved';
+    let statusMsg = 'Equipamento apto para reuso imediato.';
+
+    if (critical.length > 0) {
+        status = 'REPROVADO (CRÍTICO)';
+        statusClass = 'rejected';
+        statusMsg = 'Bloqueios de segurança impedem o uso. ' + critical.join(', ');
+    } else if (fails.length > 0 || grade === 'Grade D') {
+        status = 'REPROVADO (MANUTENÇÃO)';
+        statusClass = 'rejected';
+        statusMsg = 'Falhas funcionais detectadas: ' + fails.join(', ');
+    } else if (grade === 'Grade C') {
+        status = 'APROVADO (RESSALVAS)';
+        statusClass = 'warning';
+        statusMsg = 'Funcional OK, mas estética comprometida.';
+    }
+
+    return {
+        date: new Date().toLocaleString('pt-BR'),
+        ticket: document.getElementById('ticket').value || 'N/I',
+        unit: document.getElementById('unit').value || 'N/I',
+        user: document.getElementById('userName').value || 'N/I',
+        reason: document.getElementById('returnReason').value || 'N/I',
+        history: document.getElementById('history').value || '-',
+        
+        asset: document.getElementById('assetId').value || 'N/I',
+        model: document.getElementById('modelSelect').value || 'N/I',
+        imei: document.getElementById('imei').value || 'N/I',
+        brand: brand,
+        grade: grade,
+        
+        status: status,
+        statusClass: statusClass,
+        statusMsg: statusMsg,
+        
+        security: {
+            pass: picks['passcode'] || '-',
+            mdm: picks['mdm'] || '-',
+            black: picks['blacklist'] || '-',
+            specLabel: brand === 'APPLE' ? 'iCloud / FMI' : 'FRP / Google',
+            specVal: brand === 'APPLE' ? (picks['icloud']||'-') : (picks['frp']||'-'),
+            notes: document.getElementById('secNotes').value
+        },
+        
+        checklist: checklistItems.map(i => ({ label: i.label, val: picks[i.id] || 'N/I' })),
+        funcNotes: document.getElementById('funcNotes').value,
+        cosmNotes: document.getElementById('cosmNotes').value,
+        
+        final: {
+            rec: document.getElementById('recommendation').value,
+            acc: document.getElementById('accessories').value,
+            notes: document.getElementById('finalNotes').value,
+            tech: document.getElementById('techName').value
+        }
+    };
+  }
+
+  function generateOutputs() {
+    const data = gatherData();
+    renderPDF(data);
+    renderEmail(data);
+    document.getElementById('resultArea').classList.remove('d-none');
+    document.getElementById('resultArea').scrollIntoView({behavior:'smooth'});
+  }
+
+  // === RENDERIZADORES ===
+  function renderPDF(data) {
+    const html = `
+      <div class="pdf-header">
+        <div class="pdf-logo">Y</div>
+        <div class="pdf-title text-end">
+          <h1>Laudo Técnico de Avaliação</h1>
+          <div style="font-size:10px; color:#666;">YDUQS EUC • Auditoria de Telefonia Móvel</div>
+        </div>
+      </div>
+
+      <div class="pdf-status-box ${data.statusClass}">
+        STATUS: ${data.status}
+        <br><span style="font-weight:400; font-size:10px;">${data.statusMsg}</span>
+      </div>
+
+      <div class="pdf-section-title">IDENTIFICAÇÃO & CONTEXTO</div>
+      <table class="pdf-table">
+        <tr><th>Data</th><td>${data.date}</td><th>Chamado</th><td>${data.ticket}</td></tr>
+        <tr><th>Unidade</th><td>${data.unit}</td><th>Usuário</th><td>${data.user}</td></tr>
+        <tr><th>Patrimônio</th><td>${data.asset}</td><th>Modelo</th><td>${data.brand} ${data.model}</td></tr>
+        <tr><th>IMEI</th><td>${data.imei}</td><th>Grade</th><td><strong>${data.grade}</strong></td></tr>
+        <tr><th>Motivo</th><td colspan="3">${data.reason}</td></tr>
+      </table>
+
+      <div class="pdf-section-title">SEGURANÇA E BLOQUEIOS</div>
+      <table class="pdf-table">
+        <tr>
+            <th>Senha Tela</th><td>${data.security.pass}</td>
+            <th>MDM Corp</th><td>${data.security.mdm}</td>
+        </tr>
+        <tr>
+            <th>${data.security.specLabel}</th><td>${data.security.specVal}</td>
+            <th>Blacklist</th><td>${data.security.black}</td>
+        </tr>
+        ${data.security.notes ? `<tr><th>Obs Seg.</th><td colspan="3">${data.security.notes}</td></tr>` : ''}
+      </table>
+
+      <div class="pdf-section-title">CHECKLIST FUNCIONAL</div>
+      <div class="check-grid">
+        ${data.checklist.map(i => `
+            <div class="check-item ${i.val === 'FALHA' ? 'fail' : i.val === 'N/A' ? 'na' : ''}">
+                <span>${i.label}</span>
+                <strong>${i.val}</strong>
+            </div>
+        `).join('')}
+      </div>
+      ${data.funcNotes ? `<div style="font-size:9px; margin-top:4px; font-style:italic;">Obs: ${data.funcNotes}</div>` : ''}
+
+      <div class="pdf-section-title">ESTÉTICA E ACESSÓRIOS</div>
+      <table class="pdf-table">
+        <tr><th>Obs Estética</th><td>${data.cosmNotes || 'Sem observações.'}</td></tr>
+        <tr><th>Acessórios</th><td>${data.final.acc || 'Nenhum'}</td></tr>
+      </table>
+
+      <div class="pdf-section-title">CONCLUSÃO TÉCNICA</div>
+      <table class="pdf-table">
+        <tr><th>Recomendação</th><td>${data.final.rec}</td></tr>
+        <tr><th>Parecer Final</th><td>${data.final.notes || '-'}</td></tr>
+      </table>
+
+      <div style="margin-top: 40px; display:flex; justify-content:space-between; font-size:10px;">
+        <div style="text-align:center; width:40%; border-top:1px solid #000; padding-top:5px;">
+            ${data.final.tech}<br>Técnico Responsável
+        </div>
+        <div style="text-align:center; width:40%; border-top:1px solid #000; padding-top:5px;">
+            Responsável / Usuário
+        </div>
+      </div>
+    `;
+    document.getElementById('pdfContent').innerHTML = html;
+  }
+
+  function renderEmail(data) {
+    const color = data.statusClass === 'approved' ? '#d4edda' : data.statusClass === 'rejected' ? '#f8d7da' : '#fff3cd';
+    const textC = data.statusClass === 'approved' ? '#155724' : data.statusClass === 'rejected' ? '#721c24' : '#856404';
+
+    const html = `
+      <div style="font-family: Arial, sans-serif; color: #333; max-width: 600px;">
+        <div style="background: #00B140; color: white; padding: 15px; text-align: center;">
+            <h2 style="margin:0; font-size:18px;">LAUDO TÉCNICO DE TELEFONIA</h2>
+        </div>
+        
+        <div style="background:${color}; color:${textC}; padding:10px; margin:15px 0; text-align:center; font-weight:bold; border:1px solid #ccc;">
+            ${data.status}
+        </div>
+
+        <h3 style="color:#00B140; font-size:14px; border-bottom:2px solid #00B140; padding-bottom:5px;">IDENTIFICAÇÃO</h3>
+        <table style="width:100%; border-collapse:collapse; font-size:12px; margin-bottom:15px;">
+            <tr><td style="padding:5px; border:1px solid #ddd; background:#f9f9f9; width:30%;"><strong>Patrimônio</strong></td><td style="padding:5px; border:1px solid #ddd;">${data.asset}</td></tr>
+            <tr><td style="padding:5px; border:1px solid #ddd; background:#f9f9f9;"><strong>Modelo</strong></td><td style="padding:5px; border:1px solid #ddd;">${data.model} (${data.brand})</td></tr>
+            <tr><td style="padding:5px; border:1px solid #ddd; background:#f9f9f9;"><strong>Chamado</strong></td><td style="padding:5px; border:1px solid #ddd;">${data.ticket}</td></tr>
+            <tr><td style="padding:5px; border:1px solid #ddd; background:#f9f9f9;"><strong>Grade</strong></td><td style="padding:5px; border:1px solid #ddd;">${data.grade}</td></tr>
+        </table>
+
+        <h3 style="color:#00B140; font-size:14px; border-bottom:2px solid #00B140; padding-bottom:5px;">DETALHAMENTO TÉCNICO</h3>
+        <ul style="font-size:12px; line-height:1.6;">
+            <li><strong>Bloqueios:</strong> ${data.security.specLabel}: ${data.security.specVal} | Senha: ${data.security.pass}</li>
+            <li><strong>Falhas Funcionais:</strong> ${data.checklist.filter(i=>i.val==='FALHA').map(i=>i.label).join(', ') || 'Nenhuma detectada'}</li>
+            <li><strong>Estética:</strong> ${data.cosmNotes || 'Ok'}</li>
+            <li><strong>Acessórios:</strong> ${data.final.acc || 'Nenhum'}</li>
+        </ul>
+
+        <div style="background:#f5f5f5; padding:10px; border-left:4px solid #00B140; font-size:12px; margin-top:15px;">
+            <strong>RECOMENDAÇÃO:</strong> ${data.final.rec}<br>
+            <strong>OBS:</strong> ${data.final.notes || '-'}
+        </div>
+
+        <div style="font-size:10px; color:#888; margin-top:20px; text-align:center; border-top:1px solid #eee; padding-top:10px;">
+            Gerado em ${data.date} por ${data.final.tech} • YDUQS EUC
+        </div>
+      </div>
+    `;
+    document.getElementById('emailContent').innerHTML = html;
+  }
+
+  function copyEmailToClipboard() {
+    const node = document.getElementById('emailContent');
+    
+    // Create Blob
+    const blobHtml = new Blob([node.innerHTML], { type: 'text/html' });
+    const blobText = new Blob([node.innerText], { type: 'text/plain' });
+    
+    const data = [new ClipboardItem({ 'text/html': blobHtml, 'text/plain': blobText })];
+
+    navigator.clipboard.write(data).then(() => {
+        alert('Copiado para o Outlook com sucesso!');
+    }).catch(err => {
+        console.error(err);
+        alert('Erro ao copiar. Tente selecionar manualmente e copiar.');
+    });
+  }
+</script>
+
+</body>
+</html>
